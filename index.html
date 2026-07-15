@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rohit — Systems &amp; ML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14100d;
+    --bg-panel:#1c1610;
+    --bg-panel-2:#221a12;
+    --amber:#ffb000;
+    --amber-dim:#b8791f;
+    --amber-faint:#5c4322;
+    --text:#f2e9dc;
+    --text-dim:#a89a84;
+    --text-faint:#6b6052;
+    --ok:#7fbf7f;
+    --rule:#332619;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --sans:'IBM Plex Sans',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--amber); color:var(--bg);}
+
+  a{color:var(--amber); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  a:focus-visible, button:focus-visible{outline:2px solid var(--amber); outline-offset:3px;}
+
+  /* subtle scanline / crt vignette */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:radial-gradient(ellipse at 50% 0%, rgba(255,176,0,0.05), transparent 60%);
+    pointer-events:none;
+    z-index:1;
+  }
+
+  /* ---------- boot screen ---------- */
+  #boot{
+    position:fixed; inset:0;
+    background:var(--bg);
+    color:var(--amber);
+    font-family:var(--mono);
+    font-size:14px;
+    padding:32px;
+    z-index:100;
+    overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  #boot-log{white-space:pre-wrap; word-break:break-word;}
+  #boot .cursor{display:inline-block; width:8px; height:14px; background:var(--amber); vertical-align:text-bottom; animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  #boot.done{animation:fadeout .5s ease forwards .3s;}
+  @keyframes fadeout{to{opacity:0; visibility:hidden;}}
+
+  /* ---------- top status bar ---------- */
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(20,16,13,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--rule);
+  }
+  .status-bar{
+    max-width:920px; margin:0 auto;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 24px;
+    font-family:var(--mono); font-size:13px;
+  }
+  .status-bar .whoami{color:var(--amber);}
+  .status-bar .whoami span{color:var(--text-faint);}
+  nav{display:flex; gap:18px; flex-wrap:wrap;}
+  nav a{color:var(--text-dim); font-family:var(--mono); font-size:13px;}
+  nav a:hover{color:var(--amber); text-decoration:none;}
+  nav a::before{content:"--"; color:var(--text-faint);}
+
+  /* ---------- layout ---------- */
+  main{max-width:920px; margin:0 auto; padding:0 24px;}
+  section{padding:64px 0; border-bottom:1px solid var(--rule); position:relative;}
+  section:last-of-type{border-bottom:none;}
+
+  .tag{
+    display:inline-block;
+    font-family:var(--mono); font-size:11px; letter-spacing:.06em;
+    color:var(--bg); background:var(--amber);
+    padding:2px 8px; border-radius:2px;
+    margin-bottom:14px;
+  }
+  .tag.wip{background:var(--amber-dim);}
+  .tag.ok{background:var(--ok);}
+
+  .ts{
+    font-family:var(--mono); font-size:11px; color:var(--text-faint);
+    display:block; margin-bottom:6px;
+  }
+
+  h1,h2,h3{font-family:var(--sans); font-weight:700; letter-spacing:-0.01em;}
+  h2{
+    font-size:28px; color:var(--text); margin-bottom:28px;
+    display:flex; align-items:baseline; gap:10px;
+  }
+  h2 .num{font-family:var(--mono); font-size:15px; color:var(--amber-dim); font-weight:500;}
+
+  /* ---------- hero ---------- */
+  .hero{padding:88px 0 64px;}
+  .hero .prompt{font-family:var(--mono); color:var(--text-faint); font-size:14px; margin-bottom:18px;}
+  .hero h1{font-size:44px; line-height:1.15; max-width:640px;}
+  .hero h1 .accent{color:var(--amber);}
+  .hero p.lede{
+    font-size:17px; color:var(--text-dim); max-width:560px; margin-top:20px;
+  }
+  .hero .cta-row{display:flex; gap:14px; margin-top:32px; flex-wrap:wrap; font-family:var(--mono); font-size:13px;}
+  .cta{
+    border:1px solid var(--amber-dim); color:var(--amber); padding:9px 16px; border-radius:2px;
+    transition:background .15s, color .15s;
+  }
+  .cta:hover{background:var(--amber); color:var(--bg); text-decoration:none;}
+
+  /* ---------- about ---------- */
+  .about-grid{display:grid; grid-template-columns:1.3fr 1fr; gap:40px;}
+  .about-grid p{color:var(--text-dim); margin-bottom:14px;}
+  .about-grid p:last-child{margin-bottom:0;}
+  .coursework{
+    font-family:var(--mono); font-size:13px;
+    background:var(--bg-panel); border:1px solid var(--rule); border-radius:4px;
+    padding:18px 20px;
+  }
+  .coursework .ts{margin-bottom:12px;}
+  .coursework ul{list-style:none;}
+  .coursework li{color:var(--text-dim); padding:4px 0; display:flex; gap:8px;}
+  .coursework li::before{content:"›"; color:var(--amber-dim);}
+
+  /* ---------- skills ---------- */
+  .skill-groups{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  .skill-card{
+    background:var(--bg-panel); border:1px solid var(--rule); border-radius:4px; padding:20px;
+  }
+  .skill-card h3{
+    font-family:var(--mono); font-size:13px; color:var(--amber); font-weight:600;
+    text-transform:uppercase; letter-spacing:.05em; margin-bottom:14px;
+    padding-bottom:10px; border-bottom:1px dashed var(--rule);
+  }
+  .skill-card ul{list-style:none;}
+  .skill-card li{
+    font-size:14px; color:var(--text-dim); padding:5px 0;
+  }
+
+  /* ---------- work log: looping right-to-left marquee ---------- */
+  .marquee{
+    overflow:hidden;
+    margin:0 -24px;
+    padding:0 24px;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    mask-image:linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+  .marquee-track{
+    display:flex;
+    gap:20px;
+    width:max-content;
+    animation:marquee-scroll 38s linear infinite;
+  }
+  .marquee:hover .marquee-track{animation-play-state:paused;}
+  @keyframes marquee-scroll{
+    from{transform:translateX(0);}
+    to{transform:translateX(-50%);}
+  }
+
+  .log-entry{
+    flex:0 0 320px;
+    width:320px;
+    background:var(--bg-panel);
+    border:1px solid var(--rule);
+    border-radius:6px;
+    padding:22px;
+  }
+  .log-entry .ts{margin-bottom:10px;}
+  .log-entry h3{font-size:16.5px; margin:10px 0 8px;}
+  .log-entry p{color:var(--text-dim); font-size:14px; margin-bottom:8px;}
+  .log-entry .meta{
+    font-family:var(--mono); font-size:12px; color:var(--text-faint);
+    display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;
+  }
+  .log-entry .meta span{
+    border:1px solid var(--rule); padding:2px 7px; border-radius:2px;
+  }
+
+  /* ---------- achievements ---------- */
+  .ach-list{display:grid; gap:14px;}
+  .ach-item{
+    display:flex; gap:14px; align-items:flex-start;
+    padding:16px 18px; background:var(--bg-panel); border:1px solid var(--rule); border-radius:4px;
+  }
+  .ach-item .glyph{font-family:var(--mono); color:var(--ok); font-size:14px; margin-top:2px;}
+  .ach-item p{color:var(--text-dim); font-size:14.5px;}
+  .ach-item strong{color:var(--text); font-weight:600;}
+
+  /* ---------- contact ---------- */
+  .contact-box{
+    background:var(--bg-panel); border:1px solid var(--rule); border-radius:4px;
+    padding:32px; font-family:var(--mono);
+  }
+  .contact-box .ts{margin-bottom:16px;}
+  .contact-box p{color:var(--text-dim); font-size:14px; margin-bottom:20px;}
+  .contact-links{display:flex; gap:24px; flex-wrap:wrap;}
+  .contact-links a{font-size:14px;}
+
+  footer{
+    text-align:center; padding:28px 0 48px; font-family:var(--mono);
+    font-size:12px; color:var(--text-faint);
+  }
+
+  /* reveal on scroll */
+  .reveal{opacity:0; transform:translateY(14px); transition:opacity .5s ease, transform .5s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+
+  .reveal-right{opacity:0; transform:translateX(70px); transition:opacity .6s ease, transform .6s ease;}
+  .reveal-right.in{opacity:1; transform:translateX(0);}
+
+  @media (max-width:760px){
+    .about-grid{grid-template-columns:1fr;}
+    .skill-groups{grid-template-columns:1fr;}
+    .log-entry{flex-basis:260px; width:260px;}
+    .hero h1{font-size:32px;}
+    nav{gap:12px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; transition:none !important;}
+    .reveal{opacity:1; transform:none;}
+    .marquee{overflow:visible; -webkit-mask-image:none; mask-image:none;}
+    .marquee-track{width:auto; flex-wrap:wrap; transform:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div id="boot" aria-hidden="true">
+  <div id="boot-log"></div>
+</div>
+
+<header>
+  <div class="status-bar">
+    <div class="whoami">rohit<span>@</span>portfolio<span>:~$</span></div>
+    <nav>
+      <a href="#about">about</a>
+      <a href="#skills">skills</a>
+      <a href="#work">work</a>
+      <a href="#achievements">achievements</a>
+      <a href="#contact">contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="prompt">$ whoami</div>
+    <h1>Rohit — builds with <span class="accent">systems, silicon &amp; models.</span></h1>
+    <p class="lede">B.E. Computer Science Engineering student specializing in AI &amp; ML at Jeppiaar Engineering College (Class of 2028). I spend my time getting a UART shell on hardware that wasn't meant to give me one, running a self-hosted homelab, and training models on real datasets.</p>
+    <div class="cta-row">
+      <a class="cta" href="Rohit_Asva_Resume.pdf" download>download resume ↓</a>
+      <a class="cta" href="#work">view work log</a>
+      <a class="cta" href="#contact">get in touch</a>
+    </div>
+  </section>
+
+  <section id="about" class="reveal">
+    <h2><span class="num">01</span> about</h2>
+    <div class="about-grid">
+      <div>
+        <p>I'm an AI &amp; ML specialization student who learns best by taking things apart — routers, set-top boxes, phones — and putting them back together with more control than they shipped with. That same instinct carries into machine learning: I'd rather run a model on a messy real dataset than read about one.</p>
+        <p>Most of what's below isn't coursework — it's a running log of hardware and software I've actually gotten to boot, break, and fix.</p>
+      </div>
+      <div class="coursework">
+        <span class="ts">// coursework — Anna University, 2021 Regulation</span>
+        <ul>
+          <li>Machine Learning</li>
+          <li>Artificial Intelligence</li>
+          <li>Operating Systems</li>
+          <li>Database Design</li>
+          <li>Physics for Information Science</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills" class="reveal">
+    <h2><span class="num">02</span> skills</h2>
+    <div class="skill-groups">
+      <div class="skill-card">
+        <h3>Systems &amp; Hardware</h3>
+        <ul>
+          <li>Linux administration (Arch, Bazzite, Ubuntu)</li>
+          <li>UART serial console bring-up</li>
+          <li>U-Boot / bootloader access</li>
+          <li>Firmware recovery (TFTP)</li>
+          <li>NAND flash layout mapping</li>
+          <li>Android ROM flashing (LineageOS, OrangeFox)</li>
+        </ul>
+      </div>
+      <div class="skill-card">
+        <h3>Machine Learning</h3>
+        <ul>
+          <li>TF-IDF &amp; Logistic Regression</li>
+          <li>XGBoost</li>
+          <li>Sentiment analysis (NLP)</li>
+          <li>Fraud detection modeling</li>
+          <li>Kaggle competitions</li>
+        </ul>
+      </div>
+      <div class="skill-card">
+        <h3>Infra &amp; Tools</h3>
+        <ul>
+          <li>Docker / Docker Compose</li>
+          <li>CasaOS self-hosting</li>
+          <li>Tailscale networking</li>
+          <li>Ollama local LLM stack</li>
+          <li>Distrobox sandboxed builds</li>
+          <li>ADB / device debloating</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="work">
+    <h2 class="reveal"><span class="num">03</span> work log</h2>
+
+    <div class="marquee">
+      <div class="marquee-track" id="marquee-track">
+
+        <div class="log-entry">
+          <span class="ts">// hardware</span>
+          <span class="tag wip">in progress</span>
+          <h3>ACT Fibernet 4K STB — UART bring-up</h3>
+          <p>Working serial console access on a HiSilicon Hi3798MV200 Android 9 set-top box using an FT232RL USB-to-TTL adapter, with the goal of debloating the ISP launcher over ADB instead of reflashing the device.</p>
+          <div class="meta"><span>Hi3798MV200</span><span>UART / FT232RL</span><span>Android 9</span></div>
+        </div>
+
+        <div class="log-entry">
+          <span class="ts">// hardware</span>
+          <span class="tag wip">in progress</span>
+          <h3>TP-Link Archer C5 v6.8 — firmware reverse engineering</h3>
+          <p>Reverse-engineering an ISP-customized Arcadyan firmware build: gained U-Boot console access, mapped the MT7621/NAND flash layout, identified a missing <code>misc_isp</code> NAND volume, and investigated WDS bridging after hitting a WPA2/WDS driver error.</p>
+          <div class="meta"><span>U-Boot</span><span>MT7621</span><span>NAND</span></div>
+        </div>
+
+        <div class="log-entry">
+          <span class="ts">// hardware</span>
+          <span class="tag ok">recovered</span>
+          <h3>TP-Link Archer C50 v4 — brick recovery</h3>
+          <p>Recovered a bricked router via TFTP on Arch Linux: sourced a byte-offset-modified recovery image and identified the correct recovery filename to restore boot.</p>
+          <div class="meta"><span>TFTP</span><span>Arch Linux</span></div>
+        </div>
+
+        <div class="log-entry">
+          <span class="ts">// infra</span>
+          <span class="tag ok">running</span>
+          <h3>Self-hosted homelab</h3>
+          <p>CasaOS home server running Jellyfin and Immich, networked over Tailscale, with a local AI stack (Ollama + SillyTavern via Docker Compose). Also sideloaded Jellyfin onto a Samsung Tizen TV via a community-signed build, and set up Moonlight/Sunshine game streaming plus Wake-on-LAN via systemd on Bazzite.</p>
+          <div class="meta"><span>CasaOS</span><span>Docker</span><span>Tailscale</span><span>Ollama</span></div>
+        </div>
+
+        <div class="log-entry">
+          <span class="ts">// ml</span>
+          <span class="tag ok">shipped</span>
+          <h3>Kaggle / applied ML practice</h3>
+          <p>Hands-on NLP and ML work: TF-IDF + Logistic Regression sentiment analysis on Amazon reviews data, and an XGBoost fraud detection model, alongside academic ML submissions.</p>
+          <div class="meta"><span>TF-IDF</span><span>XGBoost</span><span>NLP</span></div>
+        </div>
+
+      </div>
+    </div>
+
+  </section>
+
+  <section id="achievements" class="reveal">
+    <h2><span class="num">04</span> achievements</h2>
+    <div class="ach-list">
+      <div class="ach-item">
+        <span class="glyph">[OK]</span>
+        <p><strong>ML/AI-focused resume &amp; LinkedIn.</strong> Built out a LinkedIn profile — headline, About section, activity, and a GitHub featured section — alongside a resume targeting ML/AI Engineer roles.</p>
+      </div>
+      <div class="ach-item">
+        <span class="glyph">[OK]</span>
+        <p><strong>AI &amp; ML specialization coursework.</strong> Completing a B.E. CSE degree with a specialization track in AI &amp; ML under Anna University's 2021 Regulation, covering Machine Learning, AI, Operating Systems, and Database Design.</p>
+      </div>
+      <div class="ach-item">
+        <span class="glyph">[OK]</span>
+        <p><strong>Applied Kaggle experience.</strong> Independent, hands-on ML projects outside coursework — sentiment analysis and fraud detection — built and iterated on real datasets.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="reveal">
+    <div class="contact-box">
+      <span class="ts">// reach out</span>
+      <p>Open to ML/AI engineering roles, internships, and anything involving a device with an exposed test point.</p>
+      <div class="contact-links">
+        <a href="mailto:rohit.asva2006@gmail.com">email →</a>
+        <a href="https://www.linkedin.com/in/rohit-asva-317811327/" target="_blank" rel="noopener">linkedin →</a>
+        <a href="https://github.com/Rohit-2806" target="_blank" rel="noopener">github →</a>
+        <a href="Rohit_Asva_Resume.pdf" download>resume (pdf) →</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>rohit@portfolio:~$ built with html, css, and a soldering iron nearby</footer>
+
+<script>
+(function(){
+  var lines = [
+    "portfolio v1.0 booting...",
+    "[ 0.001812] init: mounting filesystems",
+    "[ 0.048223] hw: probing UART0... found (FT232RL)",
+    "[ 0.112904] net: loading skills.ko [systems, ml, hardware]",
+    "[ 0.230511] fs: work_log mounted read-write",
+    "[ 0.301778] status: OK",
+    "",
+    "rohit@portfolio:~$ ./render_site.sh",
+  ];
+  var boot = document.getElementById('boot');
+  var log = document.getElementById('boot-log');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function finish(){
+    boot.classList.add('done');
+    setTimeout(function(){ boot.style.display = 'none'; }, 700);
+  }
+
+  if(reduced){
+    finish();
+  } else {
+    var i = 0;
+    function typeLine(){
+      if(i >= lines.length){
+        log.innerHTML += '<span class="cursor"></span>';
+        setTimeout(finish, 550);
+        return;
+      }
+      log.innerHTML += (i>0 ? "\n" : "") + lines[i];
+      i++;
+      setTimeout(typeLine, i < 7 ? 160 : 90);
+    }
+    setTimeout(typeLine, 200);
+  }
+
+  // scroll reveal
+  var revealEls = document.querySelectorAll('.reveal, .reveal-right');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  // duplicate work-log cards for a seamless right-to-left loop
+  if(!reduced){
+    var track = document.getElementById('marquee-track');
+    if(track){
+      var originals = Array.prototype.slice.call(track.children);
+      originals.forEach(function(card){
+        track.appendChild(card.cloneNode(true));
+      });
+    }
+  }
+})();
+</script>
+
+</body>
+</html>
